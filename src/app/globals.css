@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-soft: #f4f5f2;
+  --border-light: #e6e9e5;
+  --text-primary: #171a19;
+  --text-muted: #747b76;
+  --accent-forest: #286b52;
+  --accent-forest-deep: #194735;
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --color-surface: var(--bg-soft);
+  --color-border: var(--border-light);
+  --color-muted: var(--text-muted);
+  --color-forest: var(--accent-forest);
+  --color-forest-deep: var(--accent-forest-deep);
+  --font-sans: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Editorial crisp focus styles */
+*:focus-visible {
+  outline: 2px solid #286b52;
+  outline-offset: 2px;
+}
+
+/* Subtle editorial scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f4f5f2;
+}
+::-webkit-scrollbar-thumb {
+  background: #c8cec7;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #747b76;
+}

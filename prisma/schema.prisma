@@ -1,0 +1,471 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String
+  passwordHash      String
+  role              String    @default("USER") // USER | ADMIN
+  status            String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  consentAcceptedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  profile            UserProfile?
+  preferences        UserPreference?
+  assessments        FitnessAssessment[]
+  programs           TrainingProgram[]
+  workoutSessions    WorkoutSession[]
+  workoutSets        WorkoutSet[]
+  exercisePerf       ExercisePerformance[]
+  nutritionPlan      NutritionPlan?
+  foodLogs           FoodLog[]
+  waterLogs          WaterLog[]
+  progressRecords    ProgressRecord[]
+  measurements       Measurement[]
+  progressPhotos     ProgressPhoto[]
+  milestones         TransformationMilestone[]
+  notifications      Notification[]
+  aiMessages         AiConversationMessage[]
+  passwordResetToken PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserProfile {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  age                    Int?
+  sex                    String? // MALE | FEMALE | OTHER
+  heightCm               Float?
+  weightKg               Float?
+  targetWeightKg         Float?
+  units                  String   @default("METRIC") // METRIC | IMPERIAL
+  activityLevel          String   @default("MODERATE") // SEDENTARY | LIGHT | MODERATE | ACTIVE | VERY_ACTIVE
+  experienceLevel        String   @default("BEGINNER") // COMPLETE_BEGINNER | BEGINNER | INTERMEDIATE | ADVANCED
+  primaryGoal            String   @default("MUSCLE_BUILDING") // MUSCLE_BUILDING | LEAN_ATHLETIC | FAT_LOSS | STRENGTH_PERFORMANCE
+  secondaryGoalsJson     String   @default("[]")
+  sportInterest          String? // CRICKET | FOOTBALL | BASKETBALL | RUNNING | BOXING | ATHLETIC | CYCLING | OTHER
+  trainingEnvironment    String   @default("COMMERCIAL_GYM") // COMMERCIAL_GYM | HOME_GYM | MINIMAL_EQUIPMENT | BODYWEIGHT_ONLY
+  daysPerWeek            Int      @default(4)
+  workoutDurationMin     Int      @default(60)
+  preferredDaysJson      String   @default("[\"Mon\",\"Tue\",\"Thu\",\"Fri\"]")
+  restDaysJson           String   @default("[\"Wed\",\"Sat\",\"Sun\"]")
+  dietaryType            String   @default("BALANCED") // BALANCED | MUSCLE_BUILDING | FAT_LOSS | MAINTENANCE | HIGH_PROTEIN | VEGETARIAN | VEGAN | PAKISTANI_TRADITIONAL | BUDGET_CONSCIOUS
+  budgetLevel            String   @default("MODERATE") // BUDGET | MODERATE | FLEXIBLE
+  mealFrequency          Int      @default(4)
+  allergiesJson          String   @default("[]")
+  restrictionsJson       String   @default("[]")
+  onboardingCompleted    Boolean  @default(false)
+  safetyReferralRequired Boolean  @default(false)
+  safetyNotes            String?
+  updatedAt              DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserPreference {
+  id                        String   @id @default(cuid())
+  userId                    String   @unique
+  emailReminders            Boolean  @default(true)
+  workoutReminders          Boolean  @default(true)
+  nutritionReminders        Boolean  @default(true)
+  aiCoachTone               String   @default("STRUCTURED") // STRUCTURED | SUPPORTIVE | CONCISE
+  privacyHidePhotosOverview Boolean  @default(true)
+  updatedAt                 DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FitnessAssessment {
+  id                     String   @id @default(cuid())
+  userId                 String
+  version                Int      @default(1)
+  rawAnswersJson         String
+  favouriteExercisesJson String   @default("[]")
+  dislikedExercisesJson  String   @default("[]")
+  availableEquipmentJson String   @default("[]")
+  injuriesJson           String   @default("[]")
+  movementLimitsJson     String   @default("[]")
+  exercisesToAvoidJson   String   @default("[]")
+  healthConditionsJson   String   @default("[]")
+  pregnantOrPostpartum   Boolean  @default(false)
+  minorFlag              Boolean  @default(false)
+  eatingDisorderFlag     Boolean  @default(false)
+  safetyReferralRequired Boolean  @default(false)
+  safetyGuidance         String?
+  createdAt              DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TrainingProgram {
+  id               String   @id @default(cuid())
+  userId           String
+  title            String
+  goalProfile      String
+  splitType        String
+  durationWeeks    Int
+  currentWeek      Int      @default(1)
+  status           String   @default("ACTIVE") // ACTIVE | COMPLETED | ARCHIVED
+  sportModule      String?
+  milestonesJson   String   @default("[]")
+  recoveryStrategy String
+  safetyDisclaimer String
+  startDate        DateTime @default(now())
+  endDate          DateTime
+  createdAt        DateTime @default(now())
+
+  user       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phases     TrainingPhase[]
+  schedules  WeeklySchedule[]
+  sessions   WorkoutSession[]
+  milestones TransformationMilestone[]
+}
+
+model TrainingPhase {
+  id            String @id @default(cuid())
+  programId     String
+  phaseNumber   Int
+  title         String
+  focus         String
+  startWeek     Int
+  endWeek       Int
+  volumeTarget  String
+  intensityNote String
+  deloadWeek    Int?
+
+  program TrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+}
+
+model WeeklySchedule {
+  id               String  @id @default(cuid())
+  programId        String
+  dayOfWeek        String
+  dayIndex         Int
+  sessionTitle     String
+  isRestDay        Boolean @default(false)
+  focusMusclesJson String  @default("[]")
+  estimatedMinutes Int     @default(45)
+  exercisesJson    String  @default("[]")
+
+  program TrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+}
+
+model Exercise {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique
+  name                  String
+  muscleGroup           String
+  primaryMuscle         String
+  secondaryMusclesJson  String   @default("[]")
+  equipment             String
+  difficulty            String // BEGINNER | INTERMEDIATE | ADVANCED
+  category              String // COMPOUND | ISOLATION | CONDITIONING | MOBILITY | CORE
+  instructionsJson      String
+  defaultSets           Int      @default(3)
+  defaultReps           String   @default("8-12")
+  restSeconds           Int      @default(90)
+  techniqueNotes        String
+  commonMistakesJson    String   @default("[]")
+  alternativesJson      String   @default("[]")
+  safetyConsiderations  String
+  contraindicationsJson String   @default("[]")
+  mediaType             String   @default("DIAGRAM") // DIAGRAM | IMAGE | VIDEO
+  mediaUrl              String?
+  isPublished           Boolean  @default(true)
+  createdAt             DateTime @default(now())
+}
+
+model WorkoutSession {
+  id              String    @id @default(cuid())
+  userId          String
+  programId       String?
+  scheduleId      String?
+  title           String
+  weekNumber      Int       @default(1)
+  scheduledDate   DateTime
+  status          String    @default("PLANNED") // PLANNED | IN_PROGRESS | COMPLETED | SKIPPED
+  durationMinutes Int?
+  totalVolumeKg   Float     @default(0)
+  fatigueRating   Int?
+  notes           String?
+  exercisesJson   String    @default("[]")
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program TrainingProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  sets    WorkoutSet[]
+}
+
+model WorkoutSet {
+  id              String   @id @default(cuid())
+  sessionId       String
+  userId          String
+  exerciseId      String
+  exerciseName    String
+  setNumber       Int
+  targetReps      String
+  actualReps      Int?
+  targetWeightKg  Float?
+  actualWeightKg  Float?
+  rpe             Float?
+  completed       Boolean  @default(false)
+  skipped         Boolean  @default(false)
+  skipReason      String?
+  substitutedFrom String?
+  createdAt       DateTime @default(now())
+
+  session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ExercisePerformance {
+  id             String   @id @default(cuid())
+  userId         String
+  exerciseId     String
+  exerciseName   String
+  sessionId      String
+  bestWeightKg   Float
+  bestReps       Int
+  estimated1Rm   Float
+  totalVolumeKg  Float
+  avgRpe         Float?
+  recommendation String
+  recordedAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model NutritionPlan {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  dietType          String
+  bmrEstimate       Int
+  tdeeEstimate      Int
+  targetCalories    Int
+  proteinGrams      Int
+  carbsGrams        Int
+  fatGrams          Int
+  waterTargetMl     Int      @default(3000)
+  mealFrequency     Int      @default(4)
+  budgetLevel       String   @default("MODERATE")
+  safetyRestricted  Boolean  @default(false)
+  safetyMessage     String?
+  disclaimer        String
+  mealsTemplateJson String   @default("[]")
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FoodItem {
+  id              String  @id @default(cuid())
+  slug            String  @unique
+  name            String
+  category        String
+  isPakistani     Boolean @default(false)
+  servingLabel    String
+  servingGrams    Float
+  calories        Int
+  proteinG        Float
+  carbsG          Float
+  fatG            Float
+  fiberG          Float   @default(0)
+  budgetTier      String  @default("LOW") // LOW | MODERATE | PREMIUM
+  dietTagsJson    String  @default("[]")
+  sourceReference String
+  isPublished     Boolean @default(true)
+}
+
+model FoodLog {
+  id         String   @id @default(cuid())
+  userId     String
+  logDate    String // YYYY-MM-DD
+  mealSlot   String // BREAKFAST | LUNCH | SNACK | DINNER
+  foodItemId String?
+  customName String
+  servings   Float    @default(1)
+  calories   Int
+  proteinG   Float
+  carbsG     Float
+  fatG       Float
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  userId    String
+  logDate   String // YYYY-MM-DD
+  amountMl  Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ProgressRecord {
+  id                   String   @id @default(cuid())
+  userId               String
+  recordDate           String // YYYY-MM-DD
+  weightKg             Float?
+  adherenceScore       Int?
+  weeklyWorkoutsDone   Int?
+  weeklyWorkoutsTarget Int?
+  notes                String?
+  createdAt            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Measurement {
+  id            String   @id @default(cuid())
+  userId        String
+  recordDate    String // YYYY-MM-DD
+  chestCm       Float?
+  waistCm       Float?
+  hipsCm        Float?
+  armCm         Float?
+  thighCm       Float?
+  calfCm        Float?
+  neckCm        Float?
+  bodyFatEstPct Float?
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ProgressPhoto {
+  id                  String   @id @default(cuid())
+  userId              String
+  recordDate          String // YYYY-MM-DD
+  angle               String // FRONT | SIDE | BACK
+  storageKey          String
+  mimeType            String
+  sizeBytes           Int
+  caption             String?
+  isPrivate           Boolean  @default(true)
+  consentAcknowledged Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TransformationMilestone {
+  id           String    @id @default(cuid())
+  userId       String
+  programId    String
+  weekNumber   Int
+  title        String
+  targetMetric String
+  status       String    @default("UPCOMING") // UPCOMING | COMPLETED | ADJUSTED
+  completedAt  DateTime?
+  notes        String?
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program TrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // WORKOUT | MILESTONE | NUTRITION | SAFETY | SYSTEM
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AiConversationMessage {
+  id           String   @id @default(cuid())
+  userId       String
+  role         String // USER | ASSISTANT
+  content      String
+  providerUsed String   @default("STRUCTURED_FALLBACK")
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TrainingTemplate {
+  id              String  @id @default(cuid())
+  slug            String  @unique
+  name            String
+  goalProfile     String
+  splitType       String
+  daysPerWeek     Int
+  experienceLevel String
+  description     String
+  structureJson   String
+  isActive        Boolean @default(true)
+}
+
+model MealTemplate {
+  id               String  @id @default(cuid())
+  slug             String  @unique
+  name             String
+  dietType         String
+  mealSlot         String
+  budgetTier       String
+  calories         Int
+  proteinG         Float
+  carbsG           Float
+  fatG             Float
+  itemsJson        String
+  prepInstructions String
+  alternativesJson String  @default("[]")
+  isActive         Boolean @default(true)
+}
+
+model AiConfiguration {
+  id                 String   @id @default("default")
+  provider           String   @default("FALLBACK") // FALLBACK | OPENAI | GEMINI
+  modelName          String   @default("forge-structured-coach-v1")
+  temperature        Float    @default(0.4)
+  maxTokens          Int      @default(700)
+  systemSafetyPrompt String
+  isEnabled          Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model SiteContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String
+  body      String
+  category  String
+  updatedAt DateTime @updatedAt
+}
+
+model SystemLog {
+  id           String   @id @default(cuid())
+  level        String // INFO | WARN | SECURITY | ERROR
+  category     String
+  actorUserId  String?
+  message      String
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+}
